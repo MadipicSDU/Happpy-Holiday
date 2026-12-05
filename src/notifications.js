@@ -1,6 +1,6 @@
 // Change notifications without a push server: the app compares the latest orders with what this user last saw
 // (kept per user in this browser) and turns every relevant difference into a notification.
-import { money, statusNames } from './utils.js';
+import { money, statusView } from './utils.js';
 
 const MAX = 40;
 const key = (kind, userId) => `hh-${kind}-${userId}`;
@@ -36,7 +36,7 @@ export function diffOrders(before, orders, role) {
       else if (order.status === 'expired') add(order, 'Unpaid booking expired', `The rental period for ${place} ended without a recorded payment.`, 'details', 'warning');
       else if (!staff && order.status === 'awaiting-payment') add(order, 'Invoice ready', `Pay ${money(Number(order.totalAmount) - (Number(order.paidAmount) || 0))} to confirm ${place}.`, 'payment', 'action');
       else if (!staff && order.status === 'confirmed') add(order, 'Booking confirmed', `${place} is confirmed.`, 'details', 'success');
-      else if (!staff) add(order, 'Booking updated', `${place}: ${statusNames[old.status] || old.status} → ${statusNames[order.status] || order.status}.`);
+      else if (!staff) add(order, 'Booking updated', `${place}: ${statusView(old.status).label} → ${statusView(order.status).label}.`);
     }
     if (staff && (Number(order.paidAmount) || 0) > old.paid) add(order, 'Payment received', `${who} paid ${money((Number(order.paidAmount) || 0) - old.paid)} for ${place}.`, 'invoice', 'success');
   }

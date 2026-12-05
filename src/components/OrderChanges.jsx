@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, ArrowLeft, CalendarDays, Users, Package, Building2, CheckCircle2, XCircle, Undo2, FileText } from 'lucide-react';
 import { api } from '../services/api';
-import { bookingPayload, localInput, money, day, time, hours, deadline, dateTime } from '../utils';
+import { bookingPayload, localInput, money, day, time, hours, timeRange, durationText, deadline, dateTime } from '../utils';
 import { bookingEstimate } from '../bookingEstimate';
 import ServicePicker from './ServicePicker';
 import { ErrorNotice, Loading, Req } from './UI';
@@ -10,7 +10,7 @@ import { ErrorNotice, Loading, Req } from './UI';
 const SECTIONS = [['when', 'Date & time', CalendarDays, 'Move the event or make it longer'], ['guests', 'Guests', Users, 'More or fewer people'], ['services', 'Services', Package, 'Add or remove catering, music…'], ['venue', 'Venue', Building2, 'Switch to another space']];
 const outcomeLabels = { rejected: 'Change request rejected', withdrawn: 'Change request withdrawn', expired: 'Change request expired', cancelled: 'Change request closed with booking' };
 const servicesText = pricing => pricing?.services?.length ? pricing.services.map(line => `${line.name} ×${line.quantity}`).join(', ') : 'No services';
-const timeText = pricing => pricing?.startsAt ? `${time(pricing.startsAt)}–${time(pricing.endsAt)} · ${hours(pricing)} h` : '—';
+const timeText = pricing => pricing?.startsAt ? `${timeRange(pricing)} · ${durationText(pricing)}` : '—';
 
 // "Was → becomes" for every part of a booking (#25): changed rows are highlighted, unchanged rows stay quiet.
 export function ChangeDiff({ before, after, guestsBefore, guestsAfter, totalLabel = 'Total' }) {

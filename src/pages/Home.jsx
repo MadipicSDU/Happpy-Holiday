@@ -1,15 +1,21 @@
 import React from 'react';
 import { ArrowUpRight, ArrowRight, CalendarDays, Building2, Users } from 'lucide-react';
-import { PageHeading, EmptyState, Status, VenueArt } from '../components/UI';
+import { PageHeading, EmptyState, Status } from '../components/UI';
 import { nextOrder, activeOrder, period, money } from '../utils';
+
 export default function Home({ currentUser, orders, onNavigate }) {
   const next = nextOrder(orders), active = orders.filter(activeOrder);
-  return <><PageHeading eyebrow="Your plans, in one place" title={`Welcome, ${currentUser.displayName.trim().split(/\s+/)[0]}.`} description="Find the right space. Take care of the details. Make it yours." action={<button className="button primary" onClick={() => onNavigate('spaces')}>Find a venue<ArrowUpRight size={18} /></button>} />
-    <div className="section-heading"><h2>Your next reservation</h2><span className="muted small">Times shown in your local timezone</span></div>
-    {next ? <button className="next-reservation" onClick={() => onNavigate('events')}><div className="next-art"><Building2 size={36} strokeWidth={1.2} /></div><div className="next-info"><Status order={next} /><h3>{next.venue}</h3><p>{next.address}</p><div className="meta"><span><CalendarDays size={15} />{period(next)}</span><span><Users size={15} />{next.guests} guests</span></div></div><div className="next-price"><strong>{money(next.totalAmount)}</strong><span>View booking<ArrowUpRight size={16} /></span></div></button>
-      : <EmptyState title="Room for your next occasion" description="You have no upcoming reservations. Explore the venue catalogue to start planning." action={<button className="button secondary" onClick={() => onNavigate('spaces')}>Find a venue<ArrowRight size={17} /></button>} />}
-    <div className="overview-grid home-secondary"><section className="welcome-panel"><p className="eyebrow">For the moments that matter</p><h2>A good occasion<br />starts with a great space.</h2><p>Choose your venue and rental period, add the services you need, then review a complete price breakdown.</p><div className="welcome-line-art" aria-hidden="true"><span /><span /><span /></div></section>
-      <section className="panel planning-card"><p className="eyebrow">At a glance</p><div className="summary-number">{active.length}<span>active {active.length === 1 ? 'booking' : 'bookings'}</span></div><div className="summary-divider" /><div className="mini-stat"><span>Pending review</span><strong>{orders.filter(order => order.status === 'pending').length}</strong></div><div className="mini-stat"><span>Completed</span><strong>{orders.filter(order => order.status === 'completed').length}</strong></div><button className="text-button" onClick={() => onNavigate('events')}>View all bookings<ArrowRight size={16} /></button></section></div>
-    <section className="planning-steps"><div><span>01</span><h3>Choose your space</h3><p>Find a location and capacity that suit your plans.</p></div><div><span>02</span><h3>Build your package</h3><p>Select exact dates, times, and service quantities.</p></div><div><span>03</span><h3>Review and submit</h3><p>Check the itemized price before manager review.</p></div></section>
+  const stats = [
+    { label: 'Active bookings', value: active.length, note: 'Upcoming and in progress' },
+    { label: 'Pending review', value: orders.filter(order => order.status === 'pending').length, note: 'Waiting for a manager' },
+    { label: 'Completed', value: orders.filter(order => order.status === 'completed').length, note: 'Past events' },
+  ];
+  return <>
+    <PageHeading title={`Welcome, ${currentUser.displayName.trim().split(/\s+/)[0]}`} description="Find a venue, add services and track your bookings in one place." action={<button className="button primary" onClick={() => onNavigate('spaces')}>Find a venue<ArrowRight size={18} /></button>} />
+    <div className="section-heading"><h2>Your next reservation</h2></div>
+    {next ? <button className="next-reservation" onClick={() => onNavigate('events')}><div className="next-art"><Building2 size={32} strokeWidth={1.5} /></div><div className="next-info"><Status order={next} /><h3>{next.venue}</h3><p>{next.address}</p><div className="meta"><span><CalendarDays size={16} />{period(next)}</span><span><Users size={16} />{next.guests} guests</span></div></div><div className="next-price"><strong>{money(next.totalAmount)}</strong><span>View booking<ArrowUpRight size={16} /></span></div></button>
+      : <EmptyState title="No upcoming reservations" description="Explore the venue catalogue to start planning your event." action={<button className="button secondary" onClick={() => onNavigate('spaces')}>Find a venue<ArrowRight size={16} /></button>} />}
+    <div className="section-heading"><h2>Your bookings at a glance</h2><button className="text-button" onClick={() => onNavigate('events')}>View all bookings<ArrowRight size={16} /></button></div>
+    <div className="stat-grid stat-grid-3">{stats.map(stat => <section className="panel stat-card" key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong><p>{stat.note}</p></section>)}</div>
   </>;
 }

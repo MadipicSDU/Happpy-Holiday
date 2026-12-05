@@ -1,12 +1,11 @@
 # Sprint 4: booking changes and event execution
 
-Implemented against the [revised sprint plan](https://docs.google.com/document/d/1IoAJ1WBlfbxq47H66oPKdnwQpbUmW7Eh/edit) and [requirements](https://docs.google.com/document/d/1KCDe1cNk9SSDZI5o8UCOwKGf5AAvbb1Z/edit). The detailed Sprint 4 section contains seven stories totaling 18 points; its summary table lists different totals. This implementation follows the seven detailed stories.
+Implemented against the [revised sprint plan](https://docs.google.com/document/d/1IoAJ1WBlfbxq47H66oPKdnwQpbUmW7Eh/edit) and [requirements](https://docs.google.com/document/d/1KCDe1cNk9SSDZI5o8UCOwKGf5AAvbb1Z/edit). Sprint 4 contains six stories totaling 15 points. Story 11.1 *Finalize execution schedule* was not accepted at the Sprint 4 review and was carried over to [Sprint 6](sprint6.md); the execution rules below still apply to it.
 
 ## Delivered stories
 
 | Story | Result | Where to demonstrate |
 | --- | --- | --- |
-| 11.1 Finalize execution schedule | A manager creates a versioned activity schedule after recorded payment covers the current booking. Finalization checks all services, rental boundaries, staff assignments, and overlapping staff commitments. | Orders → Review → Execution schedule |
 | 11.2 Dispatch staff / performer requests | Dispatch publishes immutable, private briefs to assigned staff accounts. Staff acknowledge, start, and complete activities; superseded briefs remain visible as withdrawn history. | Manager schedule → Dispatch; staff → Execution briefs |
 | 12.1 Check change eligibility | The client sees the booking's deadline and can propose venue, dates, guests, and service changes before it. The agreed default cutoff is **168 hours / 7 days**. | Client → My bookings → View details → Booking changes |
 | 12.2 Recalculate and reschedule changes | A server quote shows the proposed package and payment difference. Manager approval rechecks availability, replaces the reservation atomically, preserves earlier invoice snapshots, issues the difference or a demo credit, and withdraws obsolete execution briefs. | Client submits; manager approves; client pays any additional invoice |
@@ -21,7 +20,7 @@ Implemented against the [revised sprint plan](https://docs.google.com/document/d
 - Approval checks the current booking revision, venue availability, guest capacity, the client's simultaneous venue limit, and service stock. Accepted proposal prices remain fixed even if catalogue rates subsequently change. The client must have reviewed the same total at submission.
 - A positive unpaid balance creates a new revision invoice and requires a new payment. Already paid money is applied once. Zero balances remain covered. Negative balances create a clearly marked **demo credit note** and reduce the booking's applied paid balance; no real refund occurs. Demo credits require Development with demo payments enabled.
 - Old invoice pricing, receipts, approved proposals, and staff brief snapshots are retained. An unpaid older invoice is voided when superseded. Checkout supplies the exact invoice ID and a per-invoice idempotency key so a stale payment cannot charge a newer revision.
-- The booking dialog has a **Refresh booking** control on every tab. Clients can load a manager's decision, the current booking revision, and its revised invoice without closing the dialog. A pending request explains that the booking and invoice update after approval. Payment controls wait for the current invoice to finish loading; an earlier revision's receipt is not shown as the current payment.
+- An open booking stays current without a manual refresh: the booking list polls every 30 seconds (and the header refresh button reloads it on demand), and the open dialog reloads its invoice whenever the booking's status, revision, payment or pending change changes. A pending request explains that the booking and invoice update after approval. Payment controls wait for the current invoice to finish loading; an earlier revision's receipt is not shown as the current payment.
 - Paid bookings cannot use the unpaid cancellation shortcut. Sprint 5's cancellation penalties, real refunds, and late change policies are outside Sprint 4.
 
 ## Execution and access rules

@@ -96,9 +96,13 @@ public sealed class DbSeeder(
             for (int i = 0; i < clients.Length; i++)
             {
                 var premise = premises[i % premises.Count];
-                var start = DateTime.UtcNow.AddDays(random.Next(10, 90));
+                var status = statuses[i % statuses.Length];
+                // A completed sample must lie in the past and be fully paid; other samples are upcoming.
+                var start = status == "completed"
+                    ? DateTime.UtcNow.AddDays(-random.Next(10, 40))
+                    : DateTime.UtcNow.AddDays(random.Next(10, 90));
                 var hours = random.Next(3, 8);
-                orders.Add(new Order
+                var order = new Order
                 {
                     ClientId       = clients[i].Id,
                     PremiseId      = premise.Id,
@@ -109,10 +113,20 @@ public sealed class DbSeeder(
                     RentalRate     = premise.PricePerHour,
                     RentalAmount   = premise.PricePerHour * hours,
                     ExpectedGuests = random.Next(Math.Min(50, premise.Capacity), premise.Capacity + 1),
-                    Status         = statuses[i % statuses.Length],
+                    Status         = status,
                     TotalAmount    = premise.PricePerHour * hours,
                     ManagerId      = await db.Users.Where(u => u.Role == UserRoles.Manager).Select(u => (Guid?)u.Id).FirstOrDefaultAsync(cancellationToken)
-                });
+                };
+                if (status == "completed")
+                {
+                    var closedAt = order.EndDate.AddDays(1);
+                    order.PaidAmount = order.TotalAmount;
+                    order.PaymentConfirmedAt = start.AddDays(-14);
+                    order.CompletedAt = closedAt;
+                    order.ArchivedAt = closedAt;
+                    order.ExecutionState = "completed";
+                }
+                orders.Add(order);
             }
             db.Orders.AddRange(orders);
             await db.SaveChangesAsync(cancellationToken);

@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import demoPhotos from '../../docs/venue-photo-sources.json';
 import { Building2, AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
-import { money, period, dateTime, categoryName, statusNames, orderStage, stageNames } from '../utils';
+import { money, period, dateTime, categoryName, orderStatusView, statusView } from '../utils';
 
 export function PageHeading({ eyebrow, title, description, action }) {
-  return <div className="page-heading"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="page-description">{description}</p></div>{action}</div>;
+  return <div className="page-heading"><div><h1>{title}</h1><p className="page-description">{description}</p></div>{action}</div>;
 }
 // With `order`, the badge shows the full lifecycle stage (payment, schedule, staff); `status` alone keeps the raw order status.
-export function Status({ status, order }) {
-  const key = order ? orderStage(order) : status;
-  return <span className={`status-badge status-${key}`}><span aria-hidden="true" />{(order ? stageNames[key] : statusNames[key]) || key}</span>;
+// view: 'client' (default) or 'team' (manager/admin) — each sees the status from their own side.
+export function Status({ status, order, view = 'client' }) {
+  const { key, label } = order ? orderStatusView(order, view) : statusView(status, view);
+  return <span className={`status-badge status-${key}`}><span aria-hidden="true" />{label}</span>;
 }
 export function ErrorNotice({ message, onRetry }) {
   return message ? <div className="notice notice-error" role="alert"><AlertCircle size={19} /><div>{message}</div>{onRetry && <button className="text-button" onClick={onRetry}>Try again</button>}</div> : null;
@@ -48,7 +49,7 @@ export function VenueArt({ venue, compact = false }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [venue.imageUrl]);
   const demoPhoto = demoPhotos.find(photo => photo.imageUrl === venue.imageUrl);
-  return venue.imageUrl && !failed ? <div className={`venue-photo ${compact ? 'compact' : ''}`}><img className="venue-image" src={venue.imageUrl} alt={demoPhoto ? `Illustrative event space photo for ${venue.name}` : venue.name} loading="lazy" onError={() => setFailed(true)} />{demoPhoto && !compact && <a className="venue-photo-credit" href={demoPhoto.source} target="_blank" rel="noopener noreferrer" title="Illustrative stock photo, not a photograph of this demo venue">Illustrative photo · Unsplash</a>}</div>
+  return venue.imageUrl && !failed ? <div className={`venue-photo ${compact ? 'compact' : ''}`}><img className="venue-image" src={venue.imageUrl} alt={demoPhoto ? `Illustrative event space photo for ${venue.name}` : venue.name} loading="lazy" onError={() => setFailed(true)} /></div>
     : <div className={`venue-art ${compact ? 'compact' : ''}`}><Building2 size={compact ? 26 : 56} strokeWidth={1} /><span>{compact ? '' : 'Venue photo unavailable'}</span></div>;
 }
 export function Pricing({ quote, title = 'Price breakdown' }) {
@@ -73,7 +74,7 @@ export function CancellationDetails({ order, compact = false }) {
   </div>;
 }
 export function OrderDetails({ order, staff = false }) {
-  return <><div className="detail-head"><div><p className="eyebrow">Reservation</p><h3>{order.venue}</h3><p className="muted">{order.address}</p></div><Status order={order} /></div>
+  return <><div className="detail-head"><div><p className="eyebrow">Reservation</p><h3>{order.venue}</h3><p className="muted">{order.address}</p></div><Status order={order} view={staff ? 'team' : 'client'} /></div>
     <dl className="details-grid"><div><dt>Rental period</dt><dd>{period(order)}</dd></div><div><dt>Expected guests</dt><dd>{order.guests}</dd></div><div><dt>Reference</dt><dd className="reference">{order.id}</dd></div><div><dt>Manager assignment</dt><dd>{order.managerId ? 'Assigned' : 'Not yet assigned'}</dd></div></dl>
     <CancellationDetails order={order} />
     {order.revision && <div className="booking-revision"><span>Revision {order.revision}</span><span>Change deadline: {dateTime(order.changeDeadline)}</span><span>Recorded payment applied: {money(order.paidAmount)}</span>{order.pendingChangeId && <strong>Change request awaiting review</strong>}</div>}

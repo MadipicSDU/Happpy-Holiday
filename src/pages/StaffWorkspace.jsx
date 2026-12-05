@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardList, Check, Play, MapPin, Users, User, Radio, Flag } from 'lucide-react';
+import { ClipboardList, Check, Play, MapPin, Users, User, Flag } from 'lucide-react';
 import { api } from '../services/api';
 import useLiveData from '../useLiveData';
 import { nextBriefStatus, canStartBrief } from '../execution';
@@ -40,7 +40,7 @@ export default function StaffWorkspace({ token, refreshVersion }) {
     try { await api.briefs.update(token, brief.id, nextBriefStatus(brief)); refresh(); }
     catch (error) { setActionError(error.message); refresh(); } finally { setPending(null); }
   };
-  return <><PageHeading eyebrow="Your work" title="My event briefs" description="What you are asked to do, where and when. Confirm each brief, start it on the day, and mark it done." action={data && <span className="live-pill"><Radio size={14} />{busy ? 'Updating…' : 'Live'}</span>} />
+  return <><PageHeading eyebrow="Your work" title="My event briefs" description="What you are asked to do, where and when. Confirm each brief, start it on the day, and mark it done." />
     <ErrorNotice message={error || actionError} />
     <div className="chip-row staff-filter">{[['active', 'To do'], ['completed', 'Done'], ['withdrawn', 'Withdrawn'], ['all', 'All']].map(([key, label]) => <button type="button" key={key} className={`chip ${filter === key ? 'selected' : ''}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}<span>{all.filter(test[key]).length}</span></button>)}</div>
     {!data && busy ? <Loading label="Loading your briefs…" /> : <>

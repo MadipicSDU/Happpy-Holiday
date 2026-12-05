@@ -41,10 +41,17 @@ public sealed record OrderResponse(string Id, Guid ClientId, string? Client, Gui
     int Revision = 1, DateTime? ChangeDeadline = null, Guid? PendingChangeId = null, decimal PaidAmount = 0,
     DateTime? PaymentConfirmedAt = null, string ExecutionState = "not-planned", DateTime? CreatedAt = null,
     DateTime? CompletedAt = null, DateTime? ArchivedAt = null, StaffProgress? Staff = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChangeOutcome? LatestChange = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChangeOutcome? LatestChange = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CancellationSettlement? Settlement = null);
 public sealed record ChangeOutcome(Guid Id, string Status);
 public sealed record StaffProgress(int Total, int Sent, int Acknowledged, int InProgress, int Completed);
 public sealed record OrderCancellation(Guid UserId, string Name, string Role, DateTime At);
+// Money still owed after a cancellation: "refund-pending" (we owe the client), "payment-due" (client owes a fee) or "settled".
+public sealed record CancellationSettlement(string Status, decimal RefundAmount, decimal AmountDue, DateTime? SettledAt)
+{
+    public static CancellationSettlement From(decimal refund, decimal due, DateTime? settledAt) =>
+        new(settledAt.HasValue ? "settled" : refund > 0 ? "refund-pending" : "payment-due", refund, due, settledAt);
+}
 public sealed record UpdateStatusDto([Required] string Status);
 
 public sealed class UpdateProfileDto

@@ -3,6 +3,7 @@ import { CheckCircle2, FileText } from 'lucide-react';
 import { api } from '../services/api';
 import { dateTime, money, period } from '../utils';
 import { ErrorNotice, Pricing } from './UI';
+import { buildReceipts, ReceiptPaper } from './Receipts';
 
 // Loads the invoice for an order and exposes the actions each role can take on it.
 export function useInvoice(order, token, onRefresh) {
@@ -72,10 +73,9 @@ export function InvoiceEmpty({ staff, canGenerate, onRefresh }) {
     <p>{staff ? canGenerate ? 'Generate an invoice from the stored booking details. It stays a draft until you deliver it to the client portal.' : 'Invoices can only be created for pending or unpaid orders.' : 'Your manager will deliver an invoice after reviewing your booking. You will be able to pay it here.'}</p>{!staff && onRefresh && <button type="button" className="text-button" onClick={onRefresh}>Check again</button>}</div>;
 }
 
-export function PaymentReceipt({ invoice }) {
-  const receipt = invoice.receipt;
-  if (!receipt) return <div className="payment-success"><div className="payment-success-icon"><CheckCircle2 size={30} /></div><h3>Booking covered</h3><p className="muted">The revised booking is covered by previously recorded payments. No new payment was needed.</p></div>;
-  return <div className="payment-success"><div className="payment-success-icon"><CheckCircle2 size={30} /></div><h3>{receipt.isDemo ? 'Demo payment successful' : 'Payment successful'}</h3><p className="muted">Your booking is confirmed. A receipt is stored with your invoice.</p>
-    <dl className="receipt-lines"><div><dt>Amount paid</dt><dd>{money(receipt.amount)}</dd></div><div><dt>Paid on</dt><dd>{dateTime(receipt.paidAt)}</dd></div><div><dt>Invoice</dt><dd>{invoice.number}</dd></div><div><dt>Receipt reference</dt><dd className="reference">{receipt.reference}</dd></div></dl>
-    {receipt.isDemo && <p className="small muted">Simulation only. No money was charged.</p>}</div>;
+export function PaymentReceipt({ invoice, order }) {
+  const receipt = buildReceipts([invoice])[0];
+  if (!invoice.receipt || !receipt) return <div className="payment-success"><div className="payment-success-icon"><CheckCircle2 size={30} /></div><h3>Booking covered</h3><p className="muted">The revised booking is covered by previously recorded payments. No new payment was needed.</p></div>;
+  return <div className="payment-success"><div className="payment-success-icon"><CheckCircle2 size={30} /></div><h3>{invoice.receipt.isDemo ? 'Demo payment successful' : 'Payment successful'}</h3><p className="muted">Your booking is confirmed. All receipts stay in the Receipts tab.</p>
+    <ReceiptPaper receipt={receipt} order={order} /></div>;
 }

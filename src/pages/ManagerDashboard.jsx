@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ArrowUpRight, Search, Users, CalendarDays, ClipboardList, FileText, Hourglass, Send, GitPullRequestArrow, Building2, Package, User, Radio } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowUpRight, Search, Users, CalendarDays, ClipboardList, FileText, Hourglass, Send, GitPullRequestArrow, Building2, Package, User } from 'lucide-react';
 import { api } from '../services/api';
 import useLiveData from '../useLiveData';
 import usePagination from '../usePagination';
@@ -98,7 +98,7 @@ export default function ManagerDashboard({ token, refreshVersion, onOpenOrder, i
   const activeTile = tab !== 'worklist' ? null : group === 'client' ? 'clients' : filter;
   const periodLabel = preset === 'custom' ? `${day(range.from)} – ${day(range.to)}` : PRESETS.find(([key]) => key === preset)[1];
 
-  return <><PageHeading eyebrow="Operations" title={isAdmin ? 'Operations dashboard' : 'Your manager dashboard'} description="What needs you now, and how venues, services and staff are loaded." action={data && <span className="live-pill"><Radio size={14} />{busy ? 'Updating…' : `Live · updated ${time(data.checkedAt)}`}</span>} />
+  return <><PageHeading eyebrow="Operations" title={isAdmin ? 'Operations dashboard' : 'Your manager dashboard'} description="What needs you now, and how venues, services and staff are loaded." />
     <ErrorNotice message={rangeError || error} />
     {!data ? busy ? <Loading label="Loading live operations…" /> : <EmptyState title="Operations are unavailable" description="Try refreshing the dashboard." /> : <>
 
