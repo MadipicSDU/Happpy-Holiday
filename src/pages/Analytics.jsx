@@ -42,7 +42,7 @@ export default function Analytics({ orders, venues, services, isAdmin, token, re
     <p className="small muted table-footnote">Figures are calculated from the loaded order list. Occupancy is available in the Venue occupancy view.</p>
     <details className="workflow-details sprint-addition" onToggle={event => setPeriodReportsOpen(event.currentTarget.open)}>
       <summary>Period reports, ratings and feedback</summary>
-      {periodReportsOpen && <PeriodReports token={token} venues={venues} services={services} isAdmin={isAdmin} refreshVersion={refreshVersion} />}
+      {periodReportsOpen && <PeriodReports token={token} orders={orders} venues={venues} services={services} isAdmin={isAdmin} refreshVersion={refreshVersion} />}
     </details>
   </>;
 }

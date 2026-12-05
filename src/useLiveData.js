@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export default function useLiveData(load, dependencies = []) {
+export default function useLiveData(load, dependencies = [], intervalMs = 30000) {
   const [data, setData] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(true), [version, setVersion] = useState(0);
   useEffect(() => {
     const abort = new AbortController(); setBusy(true);
@@ -11,8 +11,8 @@ export default function useLiveData(load, dependencies = []) {
   }, [...dependencies, version]);
   useEffect(() => {
     const refresh = () => { if (!document.hidden) setVersion(value => value + 1); };
-    const timer = setInterval(refresh, 30000); document.addEventListener('visibilitychange', refresh);
+    const timer = setInterval(refresh, intervalMs); document.addEventListener('visibilitychange', refresh);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, []);
+  }, [intervalMs]);
   return { data, error, busy, refresh: () => setVersion(value => value + 1) };
 }

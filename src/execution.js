@@ -1,6 +1,7 @@
 export const executionNames = { 'not-planned': 'Not planned', 'needs-rescheduling': 'Needs rescheduling', draft: 'Draft', finalized: 'Finalized', dispatched: 'Briefs dispatched', superseded: 'Superseded', cancelled: 'Cancelled' };
-export const briefNames = { sent: 'Awaiting acknowledgement', acknowledged: 'Acknowledged', 'in-progress': 'In progress', completed: 'Completed' };
+export const briefNames = { sent: 'Awaiting acknowledgement', acknowledged: 'Acknowledged', 'in-progress': 'In progress', completed: 'Completed', declined: 'Declined' };
 export const nextBriefStatus = brief => brief.supersededAt ? null : ({ sent: 'acknowledged', acknowledged: 'in-progress', 'in-progress': 'completed' }[brief.status] || null);
+export const canDeclineBrief = brief => !brief.supersededAt && (brief.status === 'sent' || brief.status === 'acknowledged');
 export const canStartBrief = (brief, now = new Date()) => new Date(brief.details.taskStartsAt) <= now;
 
 // Keep activity boundaries inside PostgreSQL's microsecond rental boundaries.

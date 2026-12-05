@@ -22,7 +22,9 @@ function countdown(start, end, now) {
   return { tone: 'upcoming', label: `Starts in ${days} ${days === 1 ? 'day' : 'days'}` };
 }
 
-const phase = (activity, now) => now >= ms(activity.endsAt) ? 'done' : now >= ms(activity.startsAt) ? 'live' : 'upcoming';
+// Staff progress wins over the clock: a task marked done early shows Done, one still being worked on after its slot shows In progress.
+const phase = (activity, now) => activity.progress === 'completed' ? 'done' : activity.progress === 'in-progress' ? 'live'
+  : now >= ms(activity.endsAt) ? 'done' : now >= ms(activity.startsAt) ? 'live' : 'upcoming';
 const phaseLabel = { done: 'Done', live: 'In progress', upcoming: 'Upcoming' };
 
 // .ics so the client can drop the whole plan into Apple/Google/Outlook calendar.
@@ -55,6 +57,7 @@ export default function EventTimeline({ schedule }) {
   const pos = value => Math.min(100, Math.max(0, (ms(value) - start) / span * 100));
   const doneCount = activities.filter(a => phase(a, now) === 'done').length;
   const nextUp = activities.find(a => phase(a, now) !== 'done');
+  const allDone = activities.length > 0 && doneCount === activities.length;
 
   return <div className="timeline">
     <header className={`timeline-hero is-${status.tone}`}>
@@ -68,7 +71,7 @@ export default function EventTimeline({ schedule }) {
       <dl className="timeline-stats">
         <div><dt>Duration</dt><dd>{durationText(schedule)}</dd></div>
         <div><dt>Activities</dt><dd>{activities.length}</dd></div>
-        <div><dt>Progress</dt><dd>{status.tone === 'upcoming' || status.tone === 'soon' ? 'Not started' : `${doneCount} of ${activities.length} done`}</dd></div>
+        <div><dt>Progress</dt><dd>{doneCount === 0 && (status.tone === 'upcoming' || status.tone === 'soon') ? 'Not started' : `${doneCount} of ${activities.length} done`}</dd></div>
       </dl>
       <div className="timeline-actions no-print">
         <button type="button" className="button primary small-button" onClick={() => downloadIcs(schedule)}><CalendarPlus size={16} />Add to calendar</button>
@@ -84,6 +87,7 @@ export default function EventTimeline({ schedule }) {
       <div className="timeline-track-labels"><span>{day(schedule.startsAt)}, {time(schedule.startsAt)}</span><span>{day(schedule.endsAt)}, {time(schedule.endsAt)}</span></div>
     </section>
 
+    {allDone && status.tone !== 'done' && <p className="timeline-next is-done"><CheckCircle2 size={15} aria-hidden="true" /><span>All activities are done — the team has finished.</span></p>}
     {nextUp && status.tone !== 'done' && <p className="timeline-next"><Sparkles size={15} aria-hidden="true" /><span>{phase(nextUp, now) === 'live' ? 'Happening now' : now > start ? 'Next up' : 'First up'}: <strong>{nextUp.activity}</strong> at {time(nextUp.startsAt)}</span></p>}
 
     <ol className="timeline-days">

@@ -81,7 +81,21 @@ export default function ExecutionPanel({ order, token, onRefresh, footerNode = n
   const stageIndex = sent ? 2 : finalized ? 1 : 0;
   const dirty = !sameTasks(tasks, baseline.tasks) || notes !== baseline.notes;
   // brief progress refreshes quietly once the plan has been sent
-  useEffect(() => { if (!sent) return undefined; const timer = setInterval(() => { if (!busy && !document.hidden) setVersion(value => value + 1); }, 30000); return () => clearInterval(timer); }, [sent, busy]);
+  // Only the plan is re-read (no loading flash, edits untouched); a new version or state reloads everything.
+  useEffect(() => {
+    if (!sent) return undefined;
+    let abort = null;
+    const tick = () => {
+      if (busy || document.hidden) return;
+      abort?.abort(); abort = new AbortController();
+      api.execution.get(token, order.id, abort.signal).then(data => {
+        if (data && data.version === plan.version && data.state === plan.state) setPlan(data); else setVersion(value => value + 1);
+      }).catch(() => {});
+    };
+    const timer = setInterval(tick, 5000);
+    window.addEventListener('focus', tick); document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(timer); abort?.abort(); window.removeEventListener('focus', tick); document.removeEventListener('visibilitychange', tick); };
+  }, [sent, busy, token, order.id, plan?.version, plan?.state]);
 
   const update = (id, patch) => setTasks(previous => previous.map(task => task.localId === id ? { ...task, ...patch } : task));
   const setStart = (task, value, dayIndex = dayIndexOf(task.startsAt)) => { if (!value) return; const start = atTime(value, dayIndex), length = new Date(task.endsAt) - new Date(task.startsAt);
@@ -143,7 +157,7 @@ export default function ExecutionPanel({ order, token, onRefresh, footerNode = n
     {!ready ? <div className="empty-line"><Lock size={16} />The plan opens once the client's payment covers this booking.</div> : loading ? <Loading label="Loading plan…" /> : <>
 
       {editable && <ol className="run-guide" aria-label="How to plan the event day"><li><span>1</span>Check the time of each activity</li><li><span>2</span>Pick who does it</li><li><span>3</span>Press <strong>Finalize schedule</strong>, then <strong>Send to staff</strong></li></ol>}
-      {sent && <div className="run-sent"><div className="brief-progress">{['sent', 'acknowledged', 'in-progress', 'completed'].map(status => <span key={status} className={`brief-count is-${status}`}><strong>{briefs.filter(brief => brief.status === status).length}</strong>{briefNames[status]}</span>)}</div>
+      {sent && <div className="run-sent">{briefs.some(brief => brief.status === 'declined') && <p className="notice notice-warning" role="status">{briefs.filter(brief => brief.status === 'declined').length} of {briefs.length} staff declined their activity. Press <strong>Change plan</strong>, assign someone else and send the plan again.</p>}<div className="brief-progress">{['sent', 'acknowledged', 'in-progress', 'completed', ...(briefs.some(brief => brief.status === 'declined') ? ['declined'] : [])].map(status => <span key={status} className={`brief-count is-${status}`}><strong>{briefs.filter(brief => brief.status === status).length}</strong>{briefNames[status]}</span>)}</div>
         <p className="small muted">Staff see these activities in their workspace. To change something, press <strong>Change plan</strong> — the sent briefs are withdrawn and you send the new plan again.</p></div>}
       {confirmSend && <div className="exec-confirm" role="alertdialog" aria-label="Send the plan"><Send size={22} aria-hidden="true" /><div><strong>Send the plan to {recipients.length} {recipients.length === 1 ? 'person' : 'people'}?</strong>
         <ul>{recipients.map(id => <li key={id}>{personName(id)} · {tasks.filter(task => task.staffId === id).length} {tasks.filter(task => task.staffId === id).length === 1 ? 'activity' : 'activities'}</li>)}</ul><p className="small muted">They will see it in their workspace and confirm each activity.</p></div></div>}

@@ -44,7 +44,7 @@ public sealed record OrderResponse(string Id, Guid ClientId, string? Client, Gui
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChangeOutcome? LatestChange = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CancellationSettlement? Settlement = null);
 public sealed record ChangeOutcome(Guid Id, string Status);
-public sealed record StaffProgress(int Total, int Sent, int Acknowledged, int InProgress, int Completed);
+public sealed record StaffProgress(int Total, int Sent, int Acknowledged, int InProgress, int Completed, int Declined);
 public sealed record OrderCancellation(Guid UserId, string Name, string Role, DateTime At);
 // Money still owed after a cancellation: "refund-pending" (we owe the client), "payment-due" (client owes a fee) or "settled".
 public sealed record CancellationSettlement(string Status, decimal RefundAmount, decimal AmountDue, DateTime? SettledAt)
