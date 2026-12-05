@@ -4,13 +4,13 @@ The seven stories (11.1, 15.1, 15.2, 18.1, 18.2, 19.1 and 19.2) total **17 point
 
 | Story | Implemented behavior | Demonstration |
 | --- | --- | --- |
-| 11.1 Finalize execution schedule (carried over from Sprint 4) | After recorded payment covers the booking, the manager builds a versioned activity schedule. **Finalize schedule** and **Send to staff** are now separate steps. Finalization checks every booked service, rental boundaries, staff assignments and overlapping staff commitments. Orders show their lifecycle stage, and the manager's orders table has a Staff column with brief progress. | Orders → Review → Execution schedule → Finalize schedule → Send to staff |
+| 11.1 Finalize execution schedule (carried over from Sprint 4) | After recorded payment covers the booking, the manager builds a versioned activity schedule. **Finalize schedule** and **Send to staff** are now separate steps. Finalization checks every booked service, rental boundaries, staff assignments and overlapping staff commitments. Orders show their lifecycle stage (client: Schedule ready → Ready to start; team: Finalized → Sent to staff → Ready to start, or Staff declined), and the manager's orders table has a Staff column with brief progress. Staff may decline a brief before starting it. The client timeline follows staff progress live. | Orders → Review → Execution schedule → Finalize schedule → Send to staff |
 | 15.1 Ended rental detection | A hosted worker checks ended paid and unpaid bookings every minute by default. | Wait for the next interval, or administrator → Reports → Process ended bookings |
-| 15.2 Completion and archival | Fully paid bookings become completed. Unpaid bookings become expired and open invoices are voided. History is retained for both outcomes. | Client → My bookings → Closed |
-| 18.1 Demand and utilization analytics | Server reports venue hours, paid hours, idle hours, utilization, monthly demand, exact registered-address demand, service units and recorded financial movements. | Reports → Period reports, ratings and feedback |
+| 15.2 Completion and archival | Fully paid bookings become completed. Unpaid bookings become expired and open invoices are voided. History is retained for both outcomes. Closed orders leave the working list for a separate Archive. | Client → My bookings → Archive; manager → Orders → Archive |
+| 18.1 Demand and utilization analytics | Server reports venue hours, paid hours, idle hours, utilization, monthly demand, exact registered-address demand, service units and recorded financial movements. Any period up to 366 days is picked in a calendar. The Busy periods panel shows a weekday × time-of-day heatmap, a demand trend and a generated summary. | Reports → Period reports, ratings and feedback → Busy periods |
 | 18.2 Biannual audit | Administrators select a half-year, export authenticated CSV and inspect integrity/maintenance findings. Cleanup archives closed history and expires stale proposals in bounded batches. | Reports → Biannual audit and maintenance |
 | 19.1 Reviews | The owning client can submit one 1–5 venue rating after a paid event completes, with optional comment and individual ratings for booked services. | Completed booking → Review |
-| 19.2 Rating aggregates | Catalogue aggregates contain anonymous venue/service averages and counts. Managers view feedback only for assigned bookings; administrators view all. | Reports → Venue and service ratings / Client feedback |
+| 19.2 Rating aggregates | Catalogue aggregates contain anonymous venue/service averages and counts. Managers view feedback only for assigned bookings; administrators view all. A review browser offers search, star/venue/service filters, sorting and paging. | Reports → Client feedback → View all reviews, or Read reviews on a rating row |
 
 ## Completion and retained history
 
@@ -22,7 +22,7 @@ Both outcomes record `ArchivedAt`, expire pending change requests and add an aud
 
 ## Report definitions
 
-- Report periods are start-inclusive/end-exclusive, at most 366 days. The UI offers calendar half-years. Month buckets and CSV dates use UTC, while ordinary booking displays retain local-time formatting.
+- Report periods are start-inclusive/end-exclusive, at most 366 days. The UI offers a calendar range picker with presets; the biannual audit keeps half-year selection. Month buckets and CSV dates use UTC, while ordinary booking displays retain local-time formatting.
 - Occupancy merges overlapping intervals separately for each venue and clips them to the selected period. Pending, awaiting-payment, confirmed and completed reservations count toward occupancy. Cancelled and expired bookings are excluded. Paid hours require recorded payment covering the booking.
 - Available hours use the full reporting window for every currently listed venue. Idle hours are available minus merged reserved hours. This assumes continuous availability; it does not infer opening hours or historic acquisition dates that the project does not store.
 - Booking counts include cancelled and expired bookings that overlap the period. Monthly counts, quoted order value and service demand use bookings **starting** in the period. Cancelled and expired orders are excluded from value and service demand.
@@ -41,7 +41,8 @@ Both outcomes record `ArchivedAt`, expire pending change requests and add an aud
 | `/admin/maintenance/archive` | POST | Admin; up to 500 closed records and 500 stale proposals per call |
 | `/orders/{id}/review` | GET, POST | Scoped read; owning client required for submission |
 | `/reviews/summary` | GET | Client / manager / admin; anonymous aggregates |
-| `/reviews/feedback?page=1` | GET | Manager / admin; 30 scoped reviews per page |
+| `/reviews/feedback?page=1&pageSize=10&q=&rating=&premiseId=&serviceId=&withComment=&sort=newest` | GET | Manager / admin; scoped reviews with search, filters, sorting, star counts and average |
+| `/staff/briefs/{id}` | PATCH | Staff; `acknowledged` → `in-progress` → `completed`, or `declined` before starting |
 
 Ratings must be 1–5, comments at most 2,000 characters, and optional service ratings must be unique and refer to services in the completed booking. Exact duplicate submissions return the same review. A different second review is rejected. Cancelled events and unpaid historical sample confirmations cannot be reviewed.
 
@@ -52,6 +53,10 @@ Migration `20261116173034_Sprint5And6LifecycleReporting` adds lifecycle timestam
 Downgrading is blocked once policy, settlement, review or audit history exists, because the previous schema cannot preserve those records. Restore a pre-upgrade backup for rollback.
 
 The original local preview database was not upgraded or seeded for this implementation's automated checks. Database-backed tests create and drop their own `hh_test_*` databases on the local development PostgreSQL instance.
+
+## Review fixes (5 December 2026)
+
+Changes after the Sprint 6 walkthrough and their verification are described in [sprint6-review-fixes.md](sprint6-review-fixes.md).
 
 ## Verification
 

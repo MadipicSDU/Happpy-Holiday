@@ -62,13 +62,41 @@ public sealed class ReviewsController(AppDbContext db, TimeProvider clock) : Con
             .Select(g => new { serviceId = g.Key, count = g.Count(), average = g.Average(r => (decimal)r.Rating) }).ToListAsync(ct);
         return Ok(new { venues, services });
     }
+    // Story 19.2: review browser for managers and admins — search, filters, sorting and paging over the reviews they may see.
+    // Client identity is never returned; managers only see reviews of their assigned bookings.
     [HttpGet("api/reviews/feedback"), Authorize(Roles = "manager,admin")]
-    public async Task<IActionResult> Feedback([FromQuery] int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Feedback([FromQuery] int page = 1, [FromQuery] int pageSize = 30, [FromQuery] string? q = null,
+        [FromQuery] int? rating = null, [FromQuery] Guid? premiseId = null, [FromQuery] Guid? serviceId = null,
+        [FromQuery] bool withComment = false, [FromQuery] string sort = "newest", CancellationToken ct = default)
     {
-        if (page < 1 || page > 100000) return BadRequest();
+        if (page < 1 || page > 100000 || pageSize is < 1 or > 50 || rating is < 1 or > 5 || (q?.Length ?? 0) > 100) return BadRequest();
         var visibleIds = OrderAccess.Visible(db, User).Select(o => o.Id);
-        var query = db.Reviews.AsNoTracking().Include(r => r.Services).Where(r => visibleIds.Contains(r.OrderId));
-        return Ok(new { total = await query.CountAsync(ct), page, pageSize = 30,
-            items = (await query.OrderByDescending(r => r.SubmittedAt).ThenBy(r => r.Id).Skip((page - 1) * 30).Take(30).ToListAsync(ct)).Select(View) });
+        var scoped = db.Reviews.AsNoTracking().Where(r => visibleIds.Contains(r.OrderId));
+        if (premiseId.HasValue) scoped = scoped.Where(r => r.Order.PremiseId == premiseId);
+        if (serviceId.HasValue) scoped = scoped.Where(r => r.Services.Any(s => s.ServiceId == serviceId));
+        if (withComment) scoped = scoped.Where(r => r.Comment != "");
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = $"%{q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            scoped = scoped.Where(r => EF.Functions.ILike(r.Comment, term, "\\") || EF.Functions.ILike(r.OrderId, term, "\\")
+                || EF.Functions.ILike(r.Order.PremiseName, term, "\\") || r.Services.Any(s => EF.Functions.ILike(s.ServiceName, term, "\\")));
+        }
+        // star counts ignore the star filter itself, so the chips show what each choice would return
+        var stars = await scoped.GroupBy(r => r.Rating).Select(g => new { rating = g.Key, count = g.Count() }).ToListAsync(ct);
+        var query = rating.HasValue ? scoped.Where(r => r.Rating == rating) : scoped;
+        query = sort switch
+        {
+            "oldest" => query.OrderBy(r => r.SubmittedAt).ThenBy(r => r.Id),
+            "highest" => query.OrderByDescending(r => r.Rating).ThenByDescending(r => r.SubmittedAt).ThenBy(r => r.Id),
+            "lowest" => query.OrderBy(r => r.Rating).ThenByDescending(r => r.SubmittedAt).ThenBy(r => r.Id),
+            "event" => query.OrderByDescending(r => r.Order.EventDate).ThenBy(r => r.Id),
+            _ => query.OrderByDescending(r => r.SubmittedAt).ThenBy(r => r.Id),
+        };
+        var total = await query.CountAsync(ct);
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize).Select(r => new {
+            r.Id, r.OrderId, r.Rating, r.Comment, r.SubmittedAt, premiseId = r.Order.PremiseId, venue = r.Order.PremiseName,
+            address = r.Order.PremiseAddress, eventDate = r.Order.EventDate,
+            services = r.Services.OrderBy(s => s.ServiceName).Select(s => new { s.ServiceId, s.ServiceName, s.Rating }) }).ToListAsync(ct);
+        return Ok(new { total, page, pageSize, stars, average = total == 0 ? 0 : await query.AverageAsync(r => (decimal)r.Rating, ct), items });
     }
 }

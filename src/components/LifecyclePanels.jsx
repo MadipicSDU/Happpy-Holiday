@@ -11,7 +11,7 @@ import { canReview } from '../lifecycle';
 
 const optional = promise => promise.catch(error => { if (error.status === 404) return null; throw error; });
 export function ClientSchedule({ order, token, refreshVersion }) {
-  const live = useLiveData(signal => optional(api.execution.schedule(token, order.id, signal)), [token, order.id, order.revision, refreshVersion]);
+  const live = useLiveData(signal => optional(api.execution.schedule(token, order.id, signal)), [token, order.id, order.revision, refreshVersion], 10000);
   return <section className="printable-document"><ErrorNotice message={live.error} onRetry={live.refresh} />{live.busy && !live.data ? <Loading label="Loading event schedule…" />
     : live.data ? <EventTimeline schedule={live.data} />
       : !live.error && <div className="timeline-empty"><CalendarClock size={28} aria-hidden="true" /><h3>Your schedule is being prepared</h3><p className="muted">Your manager publishes the final event-day plan after payment. You will get a notification as soon as it is ready.</p></div>}</section>;

@@ -29,8 +29,12 @@ public sealed class StaffBriefsController(AppDbContext db, TimeProvider clock) :
         if (brief.SupersededAt.HasValue || brief.Plan.State != "dispatched" || brief.Plan.OrderRevision != brief.Plan.Order.Revision || brief.Plan.Order.Status != "confirmed")
             throw new BookingException(409, "This brief has been withdrawn or the booking is no longer ready for execution.");
         if (brief.Status == dto.Status) return Ok(new { brief.Id, brief.Status });
-        if ((brief.Status, dto.Status) is not (("sent", "acknowledged") or ("acknowledged", "in-progress") or ("in-progress", "completed")))
-            throw new BookingException(400, "Acknowledge, start, and complete the brief in that order.");
+        // Staff may decline a brief they cannot cover, but only before starting it; the manager then reassigns it with Change plan.
+        if ((brief.Status, dto.Status) is not (("sent", "acknowledged") or ("acknowledged", "in-progress") or ("in-progress", "completed")
+            or ("sent", "declined") or ("acknowledged", "declined")))
+            throw new BookingException(400, brief.Status is "in-progress" or "completed"
+                ? "A started brief cannot be declined. Contact your manager."
+                : "Acknowledge, start, and complete the brief in that order.");
         var details = JsonSerializer.Deserialize<ExecutionBriefSnapshot>(brief.SnapshotJson, BillingService.Json)!;
         if (dto.Status == "in-progress" && clock.GetUtcNow().UtcDateTime < details.TaskStartsAt)
             throw new BookingException(409, "This activity has not started yet. You can acknowledge the brief now.");

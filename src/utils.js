@@ -32,21 +32,23 @@ export const statusNames = { pending: 'Pending review', 'awaiting-payment': 'Awa
 // Each side sees the status from its own point of view, in 1–2 words (names follow Tagvenue, WooCommerce Bookings,
 // Shopify and Airbnb). What to do next is shown separately (Next step / Staff columns), not inside the status.
 // stage (orderStage or raw order status) → status key shown to each side; the key also picks the badge colour.
+// Stages after payment: planning → finalized (client: "Schedule ready") → sent to staff → every brief confirmed ("Ready to start")
+// → in progress → completed. If someone declines a brief, the team sees "Staff declined" until the plan is changed.
 const teamStatus = {
-  'change-requested': 'change-review', finalizing: 'planning', finalized: 'planning', 'needs-rescheduling': 'planning',
-  dispatched: 'scheduled', executed: 'completed',
+  'change-requested': 'change-review', finalizing: 'planning', finalized: 'finalized', 'needs-rescheduling': 'planning',
+  dispatched: 'scheduled', ready: 'ready', 'staff-declined': 'needs-staff', executed: 'completed',
 };
 const clientStatus = {
-  'change-requested': 'change-review', 'awaiting-difference': 'awaiting-payment', finalizing: 'confirmed', finalized: 'confirmed',
-  'needs-rescheduling': 'confirmed', dispatched: 'confirmed', executed: 'completed',
+  'change-requested': 'change-review', 'awaiting-difference': 'awaiting-payment', finalizing: 'confirmed', finalized: 'schedule-ready',
+  'needs-rescheduling': 'confirmed', dispatched: 'schedule-ready', ready: 'ready', 'staff-declined': 'schedule-ready', executed: 'completed',
 };
 export const teamStatusNames = {
   pending: 'New request', 'change-review': 'Change request', 'awaiting-payment': 'Unpaid', 'awaiting-difference': 'Partially paid',
-  confirmed: 'Paid', 'confirmed-unpaid': 'Confirmed', planning: 'Planning', scheduled: 'Scheduled', 'in-execution': 'In progress', completed: 'Completed', cancelled: 'Cancelled', expired: 'Expired',
+  confirmed: 'Paid', 'confirmed-unpaid': 'Confirmed', planning: 'Planning', finalized: 'Finalized', scheduled: 'Sent to staff', ready: 'Ready to start', 'needs-staff': 'Staff declined', 'in-execution': 'In progress', completed: 'Completed', cancelled: 'Cancelled', expired: 'Expired',
   'refund-pending': 'Refund due', 'fee-due': 'Fee unpaid', refunded: 'Refunded',
 };
 export const clientStatusNames = {
-  pending: 'Requested', 'change-review': 'Change requested', 'awaiting-payment': 'Payment due', confirmed: 'Confirmed',
+  pending: 'Requested', 'change-review': 'Change requested', 'awaiting-payment': 'Payment due', confirmed: 'Confirmed', 'schedule-ready': 'Schedule ready', ready: 'Ready to start',
   'in-execution': 'In progress', completed: 'Completed', cancelled: 'Cancelled', expired: 'Expired',
   'refund-pending': 'Refund pending', 'fee-due': 'Fee due', refunded: 'Refunded',
 };
@@ -78,7 +80,11 @@ export function orderStage(order) {
     case 'draft': return 'finalizing';
     case 'finalized': return 'finalized';
     case 'needs-rescheduling': return 'needs-rescheduling';
-    case 'dispatched': return staff?.total && staff.completed === staff.total ? 'executed' : staff?.inProgress || staff?.completed ? 'in-execution' : 'dispatched';
+    case 'dispatched':
+      if (staff?.declined) return 'staff-declined';
+      if (staff?.total && staff.completed === staff.total) return 'executed';
+      if (staff?.inProgress || staff?.completed) return 'in-execution';
+      return staff?.total && !staff.sent ? 'ready' : 'dispatched';
     default: return 'confirmed';
   }
 }
@@ -95,6 +101,7 @@ export function staffSummary(order) {
       : { tone: 'warn', label: 'Not planned', detail: 'Create the schedule' };
   }
   const people = `${staff.total} ${staff.total === 1 ? 'brief' : 'briefs'}`;
+  if (staff.declined) return { tone: 'warn', label: `${staff.declined} declined`, detail: 'Reassign with Change plan' };
   if (staff.completed === staff.total) return { tone: 'ok', label: 'All completed', detail: people };
   if (staff.inProgress) return { tone: 'info', label: `${staff.inProgress} in progress`, detail: `${staff.completed}/${staff.total} completed` };
   const confirmed = staff.acknowledged + staff.completed;

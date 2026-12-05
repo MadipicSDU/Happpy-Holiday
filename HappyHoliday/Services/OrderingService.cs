@@ -139,7 +139,7 @@ public sealed class OrderingService(AppDbContext db, TimeProvider clock, IOption
             .Select(b => new { b.Plan.OrderId, b.Status }).ToListAsync(ct);
         return rows.GroupBy(r => r.OrderId).ToDictionary(g => g.Key, g => new StaffProgress(g.Count(),
             g.Count(r => r.Status == "sent"), g.Count(r => r.Status == "acknowledged"),
-            g.Count(r => r.Status == "in-progress"), g.Count(r => r.Status == "completed")));
+            g.Count(r => r.Status == "in-progress"), g.Count(r => r.Status == "completed"), g.Count(r => r.Status == "declined")));
     }
 
     public static OrderResponse ToResponse(Order order)

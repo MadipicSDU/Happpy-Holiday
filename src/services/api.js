@@ -109,7 +109,7 @@ export const api = {
     get: (token, id, signal) => request(`/orders/${encodeURIComponent(id)}/review`, { token, signal }),
     submit: (token, id, body) => request(`/orders/${encodeURIComponent(id)}/review`, { token, method: 'POST', body }),
     summary: (token, signal) => request('/reviews/summary', { token, signal }),
-    feedback: (token, page, signal) => request(`/reviews/feedback?page=${page}`, { token, signal }),
+    feedback: (token, params, signal) => request(`/reviews/feedback?${new URLSearchParams(typeof params === 'object' ? params : { page: params })}`, { token, signal }),
   },
   reports: {
     analytics: (token, from, to, signal) => request(`/reports/analytics?${new URLSearchParams({ from, to })}`, { token, signal }),
