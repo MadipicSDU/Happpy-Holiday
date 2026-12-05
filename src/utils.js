@@ -29,13 +29,46 @@ export const statusNames = { pending: 'Pending review', 'awaiting-payment': 'Awa
 // Pending review → Awaiting payment → Confirmed (paid) → Schedule draft → Schedule finalized → Staff notified → Completed.
 // A change request waiting for the manager overrides the stage; an approved change with a price difference returns to
 // "Awaiting extra payment" and, once paid, back to Confirmed with "Needs rescheduling" until the plan is sent again.
-export const stageNames = {
-  pending: 'Pending review', 'change-review': 'Change pending review', 'awaiting-payment': 'Awaiting payment', 'awaiting-difference': 'Awaiting extra payment',
-  confirmed: 'Confirmed · paid', finalizing: 'Schedule draft', finalized: 'Schedule finalized', 'needs-rescheduling': 'Needs rescheduling',
-  dispatched: 'Staff notified', 'in-execution': 'In execution', executed: 'Execution done', completed: 'Completed', cancelled: 'Cancelled', expired: 'Expired',
+// Each side sees the status from its own point of view, in 1–2 words (names follow Tagvenue, WooCommerce Bookings,
+// Shopify and Airbnb). What to do next is shown separately (Next step / Staff columns), not inside the status.
+// stage (orderStage or raw order status) → status key shown to each side; the key also picks the badge colour.
+const teamStatus = {
+  'change-requested': 'change-review', finalizing: 'planning', finalized: 'planning', 'needs-rescheduling': 'planning',
+  dispatched: 'scheduled', executed: 'completed',
 };
+const clientStatus = {
+  'change-requested': 'change-review', 'awaiting-difference': 'awaiting-payment', finalizing: 'confirmed', finalized: 'confirmed',
+  'needs-rescheduling': 'confirmed', dispatched: 'confirmed', executed: 'completed',
+};
+export const teamStatusNames = {
+  pending: 'New request', 'change-review': 'Change request', 'awaiting-payment': 'Unpaid', 'awaiting-difference': 'Partially paid',
+  confirmed: 'Paid', 'confirmed-unpaid': 'Confirmed', planning: 'Planning', scheduled: 'Scheduled', 'in-execution': 'In progress', completed: 'Completed', cancelled: 'Cancelled', expired: 'Expired',
+  'refund-pending': 'Refund due', 'fee-due': 'Fee unpaid', refunded: 'Refunded',
+};
+export const clientStatusNames = {
+  pending: 'Requested', 'change-review': 'Change requested', 'awaiting-payment': 'Payment due', confirmed: 'Confirmed',
+  'in-execution': 'In progress', completed: 'Completed', cancelled: 'Cancelled', expired: 'Expired',
+  'refund-pending': 'Refund pending', 'fee-due': 'Fee due', refunded: 'Refunded',
+};
+export function statusView(stage, view = 'client') {
+  const key = (view === 'team' ? teamStatus : clientStatus)[stage] || stage;
+  return { key, label: (view === 'team' ? teamStatusNames : clientStatusNames)[key] || statusNames[key] || key };
+}
+export function orderStatusView(order, view = 'client') {
+  const result = statusView(orderStage(order), view);
+  // Older confirmed bookings may have no recorded payment: do not call them "Paid".
+  if (view === 'team' && result.key === 'confirmed' && !(Number(order?.paidAmount) > 0)) return { key: 'confirmed-unpaid', label: teamStatusNames['confirmed-unpaid'] };
+  return result;
+}
 export function orderStage(order) {
   if (!order) return 'pending';
+  // After a cancellation, money may still be owed either way until the statement is settled.
+  if (order.status === 'cancelled' && order.settlement) {
+    const { status, refundAmount } = order.settlement;
+    if (status === 'refund-pending') return 'refund-pending';
+    if (status === 'payment-due') return 'fee-due';
+    if (Number(refundAmount) > 0) return 'refunded';
+  }
   if (!activeOrder(order)) return order.status;
   if (order.pendingChangeId) return 'change-review';
   if (order.status === 'awaiting-payment') return Number(order.paidAmount) > 0 ? 'awaiting-difference' : 'awaiting-payment';
@@ -86,6 +119,12 @@ export const time = value => timeFormat.format(new Date(value));
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 // "Tue, 24 Nov · 18:00–22:00" or "Tue, 24 Nov 18:00 – Wed, 25 Nov 01:00"
 export const when = item => sameDay(item.startsAt, item.endsAt) ? `${day(item.startsAt)} · ${time(item.startsAt)}–${time(item.endsAt)}` : `${day(item.startsAt)} ${time(item.startsAt)} – ${day(item.endsAt)} ${time(item.endsAt)}`;
+// "14:00–18:00" on one day; "14:00 → Fri 27 Nov, 14:00" when the rental ends on another day.
+export const timeRange = item => {
+  const start = new Date(item.startsAt), end = new Date(item.endsAt);
+  return start.toDateString() === end.toDateString() ? `${time(start)}–${time(end)}` : `${time(start)} → ${day(end)}, ${time(end)}`;
+};
+export const durationText = item => { const h = hours(item); return h >= 24 && h % 24 === 0 ? `${h / 24} ${h === 24 ? 'day' : 'days'}` : `${h} ${h === 1 ? 'hour' : 'hours'}`; };
 export const hours = item => Math.round((new Date(item.endsAt) - new Date(item.startsAt)) / 360000) / 10;
 export const shortRef = id => '#' + String(id || '').replace(/^ORD-/i, '').replace(/-/g, '').slice(0, 6).toUpperCase();
 export function relative(value, now = new Date()) {

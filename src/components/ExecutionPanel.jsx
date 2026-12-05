@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2, Send, Pencil, Check, AlertTriangle, Lock, MessageSquare, Search } from 'lucide-react';
 import { api } from '../services/api';
-import { day, time, hours } from '../utils';
+import { day, time, hours, timeRange, durationText } from '../utils';
 import { briefNames, executionInput } from '../execution';
 import { ErrorNotice, Loading, Pagination } from './UI';
 import usePagination from '../usePagination';
@@ -136,7 +136,7 @@ export default function ExecutionPanel({ order, token, onRefresh, footerNode = n
     ...staff.map(person => ({ id: person.id, label: person.name.split(' ')[0], title: person.name, count: tasks.filter(task => task.staffId === person.id).length }))];
 
   return <section className="workflow-panel run-panel">
-    <header className="run-head"><div><h3>Event-day plan</h3><p className="small muted">{day(order.startsAt)} · {time(order.startsAt)}–{time(order.endsAt)} · {hours(order)} h</p></div>
+    <header className="run-head"><div><h3>Event-day plan</h3><p className="small muted">{day(order.startsAt)} · {timeRange(order)} · {durationText(order)}</p></div>
       <span className={`run-state ${sent ? 'is-sent' : plan ? 'is-saved' : ''}`}>{sent ? <><Send size={14} aria-hidden="true" />Sent to staff</> : finalized ? <><Lock size={14} aria-hidden="true" />Finalized · not sent yet</> : dirty ? 'Unsaved changes' : plan ? <><Check size={14} aria-hidden="true" />Draft saved</> : 'Not started'}</span></header>
     {ready && <ol className="run-stage" aria-label="Schedule status">{['Draft', 'Finalized', 'Sent to staff'].map((label, index) => <li key={label} className={index < stageIndex ? 'done' : index === stageIndex ? 'current' : ''} aria-current={index === stageIndex ? 'step' : undefined}>{index < stageIndex ? '✓ ' : ''}{label}</li>)}</ol>}
     <ErrorNotice message={error} />
@@ -148,7 +148,7 @@ export default function ExecutionPanel({ order, token, onRefresh, footerNode = n
       {confirmSend && <div className="exec-confirm" role="alertdialog" aria-label="Send the plan"><Send size={22} aria-hidden="true" /><div><strong>Send the plan to {recipients.length} {recipients.length === 1 ? 'person' : 'people'}?</strong>
         <ul>{recipients.map(id => <li key={id}>{personName(id)} · {tasks.filter(task => task.staffId === id).length} {tasks.filter(task => task.staffId === id).length === 1 ? 'activity' : 'activities'}</li>)}</ul><p className="small muted">They will see it in their workspace and confirm each activity.</p></div></div>}
 
-      {tasks.length > 0 && <div className="run-toolbar">
+      {(tasks.length > 5 || query || filter !== 'all') && <div className="run-toolbar">
         <label className="search-group"><span className="search-label">Search</span><span className="search-field"><Search size={16} aria-hidden="true" /><input type="search" value={search} placeholder="Activity, note or person" onChange={event => setSearch(event.target.value)} /></span></label>
         <div className="run-filter-group"><span className="search-label" id="run-filter-label">Show</span><div className="run-filters" role="group" aria-labelledby="run-filter-label">{chips.filter(chip => chip.count > 0 || chip.id === 'all' || chip.id === filter).map(chip => <button key={chip.id} type="button" title={chip.title} aria-pressed={filter === chip.id} className={`exec-chip ${filter === chip.id ? 'selected' : ''} ${chip.tone ? `tone-${chip.tone}` : ''}`} onClick={() => setFilter(chip.id)}>{chip.label}<span>{chip.count}</span></button>)}</div></div>
         {(query || filter !== 'all') && <p className="run-result small muted" role="status">Showing {shown.length} of {tasks.length} · <button type="button" className="text-button" onClick={() => { setSearch(''); setFilter('all'); }}>Clear</button></p>}
@@ -185,7 +185,7 @@ export default function ExecutionPanel({ order, token, onRefresh, footerNode = n
       <Pagination pagination={pagination} />
       {editable && <div className="run-add"><button type="button" className="button secondary" disabled={tasks.length >= 100 || Boolean(busy)} onClick={() => add()}><Plus size={16} aria-hidden="true" />Add activity</button>
         {missing.map(service => <button key={service.id} type="button" className="text-button" onClick={() => setTasks(previous => [...previous, fromService(service)])}><Plus size={14} aria-hidden="true" />Add back “{service.name}”</button>)}
-        <span className="small muted">{tasks.length}/100</span></div>}
+        {tasks.length >= 90 && <span className="small muted">{tasks.length}/100 activities</span>}</div>}
 
       {editable && <details className="exec-notes" open={Boolean(notes)}><summary>Note for everyone{notes ? ' · added' : ' (optional)'}</summary><label className="field"><span className="sr-only">Note for everyone</span><textarea rows={2} maxLength={4000} value={notes} placeholder="Shared with every person, e.g. dress code or parking" onChange={event => setNotes(event.target.value)} /></label></details>}
       {!editable && plan?.notes && <p className="small muted">Note for everyone: {plan.notes}</p>}

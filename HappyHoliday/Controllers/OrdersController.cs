@@ -15,7 +15,7 @@ namespace HappyHoliday.Controllers;
 [Authorize(Roles = "client,manager,admin")]
 public sealed class OrdersController(AppDbContext db, OrderingService ordering, TimeProvider clock, CancellationWorkflow cancellation) : ControllerBase
 {
-    private sealed record OrderSnapshot(Order Order, ChangeOutcome? LatestChange);
+    private sealed record OrderSnapshot(Order Order, ChangeOutcome? LatestChange, CancellationSettlement? Settlement);
 
     private Guid UserId => Guid.Parse(User.FindFirstValue("sub")!);
     private IQueryable<Order> VisibleOrders()
@@ -28,7 +28,10 @@ public sealed class OrdersController(AppDbContext db, OrderingService ordering, 
     private IQueryable<OrderSnapshot> Snapshots(IQueryable<Order> orders) => orders.Select(order => new OrderSnapshot(order,
         db.OrderChanges.Where(change => change.OrderId == order.Id && change.ReviewedAt != null)
             .OrderByDescending(change => change.ReviewedAt).ThenByDescending(change => change.Id)
-            .Select(change => new ChangeOutcome(change.Id, change.Status)).FirstOrDefault()));
+            .Select(change => new ChangeOutcome(change.Id, change.Status)).FirstOrDefault(),
+        db.CancellationStatements.Where(statement => statement.OrderId == order.Id)
+            .Select(statement => new CancellationSettlement(statement.SettledAt != null ? "settled" : statement.RefundAmount > 0 ? "refund-pending" : "payment-due",
+                statement.RefundAmount, statement.AmountDue, statement.SettledAt)).FirstOrDefault()));
 
     [HttpGet]
     public async Task<IActionResult> GetOrders(CancellationToken ct)
@@ -37,7 +40,7 @@ public sealed class OrdersController(AppDbContext db, OrderingService ordering, 
         var staff = await OrderingService.StaffProgressAsync(db, orders.Select(entry => entry.Order.Id).ToArray(), ct);
         return Ok(orders.Select(entry => OrderingService.ToResponse(entry.Order) with
         {
-            Staff = staff.GetValueOrDefault(entry.Order.Id), LatestChange = entry.LatestChange
+            Staff = staff.GetValueOrDefault(entry.Order.Id), LatestChange = entry.LatestChange, Settlement = entry.Settlement
         }));
     }
     [HttpGet("{id}")]
@@ -46,7 +49,7 @@ public sealed class OrdersController(AppDbContext db, OrderingService ordering, 
         var entry = await Snapshots(VisibleOrders().Where(order => order.Id == id)).SingleOrDefaultAsync(ct);
         if (entry is null) return NotFound();
         var staff = await OrderingService.StaffProgressAsync(db, [id], ct);
-        return Ok(OrderingService.ToResponse(entry.Order) with { Staff = staff.GetValueOrDefault(id), LatestChange = entry.LatestChange });
+        return Ok(OrderingService.ToResponse(entry.Order) with { Staff = staff.GetValueOrDefault(id), LatestChange = entry.LatestChange, Settlement = entry.Settlement });
     }
     [HttpPost("quote")]
     [Authorize(Roles = UserRoles.Client)]

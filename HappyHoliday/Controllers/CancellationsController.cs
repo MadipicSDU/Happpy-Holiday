@@ -35,7 +35,7 @@ public sealed class CancellationsController(AppDbContext db, CancellationWorkflo
         var actor = await db.Users.SingleAsync(u => u.Id == OrderAccess.UserId(User), ct);
         var statement = await workflow.Cancel(order, dto, actor, ct);
         await db.SaveChangesAsync(ct); await transaction.CommitAsync(ct);
-        return Ok(new { order = OrderingService.ToResponse(order), statement = CancellationWorkflow.View(statement, DemoEnabled) });
+        return Ok(new { order = OrderingService.ToResponse(order) with { Settlement = CancellationSettlement.From(statement.RefundAmount, statement.AmountDue, statement.SettledAt) }, statement = CancellationWorkflow.View(statement, DemoEnabled) });
     }
     [HttpPost("settle")]
     public async Task<IActionResult> Settle(string orderId, CancellationToken ct)

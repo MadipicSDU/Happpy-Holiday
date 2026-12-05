@@ -1,0 +1,117 @@
+/* Simplification pass (2026-11-24) — loaded last.
+   Goal: one font family, sentence-case labels, no decorative extras, no stray focus frame around the page. */
+
+/* One font family everywhere (Inter); headings use weight, not a second serif face. */
+.welcome-panel h2, .planning-steps div > span, .booking-summary-venue h4, .booking-note h3,
+.profile-note h3, .auth-editorial h1 { font-family: inherit; font-weight: 600; letter-spacing: -.5px; }
+.auth-editorial h1 { font-size: clamp(34px, 3.4vw, 48px); line-height: 1.1; }
+
+/* Sentence-case labels instead of spaced-out uppercase. */
+.eyebrow, .workspace-label, th, .booking-summary-services-label, .change-compare-title, .date-block small,
+.brief-day h2, .change-diff thead th, .rail-group p, .run-list-head, .new-dot {
+  text-transform: none; letter-spacing: 0;
+}
+.eyebrow { font-size: 12px; font-weight: 500; margin-bottom: 6px; }
+.workspace-label { font-size: 12px; font-weight: 500; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); }
+.brief-day h2 { font-size: 14px; }
+
+/* The main area receives focus programmatically on page change; it is not a control, so no focus frame. */
+.main-wrapper:focus, .main-wrapper:focus-visible { outline: none; }
+
+/* Stat cards: same component on Home and Reports, readable sizes. */
+.stat-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat-card > span { font-size: 13px; }
+.stat-card p { font-size: 12px; }
+
+/* Auth: a calm brand panel without the illustration. */
+.auth-editorial { margin-top: auto; margin-bottom: auto; }
+
+/* Worklist: the action cell must stay a table cell, otherwise its row lines drift out of line with the rest. */
+.work-table td.work-action { display: table-cell; text-align: right; vertical-align: middle; }
+.work-table th:last-child { text-align: right; }
+
+/* Mobile: three compact stat tiles in one row instead of three tall cards. */
+@media (max-width: 760px) {
+  .stat-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-grid-3 .stat-card { padding: 14px 12px; }
+  .stat-grid-3 .stat-card > strong { font-size: 22px; margin: 6px 0 0; }
+  .stat-grid-3 .stat-card p { display: none; }
+}
+
+/* Grouped status keys (one label = one colour). */
+.status-planning { background: #f4efde; color: #826419; }
+.status-scheduled { background: #e3eef7; color: #2f5f86; }
+/* After cancellation: money still owed (amber) or refunded (neutral). */
+.status-refund-pending, .status-fee-due { background: #f9ecde; color: #925e1f; }
+.status-refunded { background: #f0f1eb; color: #535a50; }
+
+/* ── Receipts: laid out like a real till receipt ─────────────────────────────── */
+.receipts-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.receipts-summary > div { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.receipts-summary dt { font-size: 12px; color: var(--muted); } .receipts-summary dd { margin: 4px 0 0; font-size: 17px; font-weight: 600; }
+
+.receipt-paper {
+  --edge: 8px;
+  position: relative; width: 100%; max-width: 340px; padding: 26px 22px 22px; background: #fff; color: #1f2421;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5;
+  filter: drop-shadow(0 1px 2px rgba(28, 48, 43, .14));
+  /* torn paper edges, top and bottom */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--edge)) var(--edge) repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--edge)) var(--edge) repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--edge) + 1px) no-repeat;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--edge)) var(--edge) repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--edge)) var(--edge) repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--edge) + 1px) no-repeat;
+}
+.receipt-head { display: grid; text-align: center; gap: 2px; margin-bottom: 10px; }
+.receipt-head strong { font-size: 16px; letter-spacing: 3px; }
+.receipt-head span { font-size: 11px; color: #5f6a64; }
+.receipt-title { text-align: center; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 6px 0 12px; padding: 4px 0; border-top: 1px dashed #9aa39d; border-bottom: 1px dashed #9aa39d; }
+.receipt-meta { margin: 0; display: grid; gap: 1px; }
+.receipt-meta > div, .receipt-totals > div { display: flex; justify-content: space-between; gap: 12px; }
+.receipt-meta dt { color: #5f6a64; } .receipt-meta dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.receipt-rule { border-top: 1px dashed #9aa39d; margin: 12px 0; }
+.receipt-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.receipt-items li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+.receipt-item-name { font-weight: 600; } .receipt-item-value { text-align: right; white-space: nowrap; }
+.receipt-item-detail { grid-column: 1 / -1; color: #5f6a64; font-size: 11.5px; }
+.receipt-totals { margin: 0; display: grid; gap: 2px; } .receipt-totals dd { margin: 0; white-space: nowrap; }
+.receipt-result { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 12px 0; padding: 8px 0; border-top: 2px solid #1f2421; border-bottom: 2px solid #1f2421; font-weight: 700; text-transform: uppercase; }
+.receipt-result strong { font-size: 16px; }
+.receipt-paper.is-refund .receipt-result { color: #2f5f86; border-color: #2f5f86; }
+.receipt-foot { display: grid; gap: 2px; text-align: center; font-size: 11px; color: #5f6a64; }
+.receipt-print { font-family: Inter, sans-serif; margin: 16px auto 0; display: flex; }
+.payment-success .receipt-paper { margin: 18px auto 0; text-align: left; }
+@media (max-width: 760px) { .receipts-summary dd { font-size: 14px; } .receipt-paper { max-width: none; } }
+
+/* Print one receipt only. */
+@media print {
+  body.printing-receipt * { visibility: hidden !important; }
+  body.printing-receipt .receipt-paper.is-printing, body.printing-receipt .receipt-paper.is-printing * { visibility: visible !important; }
+  body.printing-receipt .receipt-paper.is-printing { position: fixed; top: 0; left: 0; filter: none; -webkit-mask: none; mask: none; border: 1px dashed #9aa39d; }
+  body.printing-receipt .receipt-print { display: none !important; }
+}
+.receipt-meta dt { white-space: nowrap; flex-shrink: 0; }
+.receipt-meta dd { word-break: break-all; overflow-wrap: anywhere; }
+.status-confirmed-unpaid { background: #e8f2e9; color: #356847; }
+
+/* Receipts tab: compact index on the left, one receipt on the right. */
+.receipts-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.receipt-rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: white; overflow: hidden; }
+.receipt-rows li + li { border-top: 1px solid var(--line); }
+.receipt-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: none; border: 0; text-align: left; color: var(--ink); min-height: 56px; transition: background .15s; }
+.receipt-row:hover { background: var(--paper); }
+.receipt-row.active { background: var(--pale); box-shadow: inset 3px 0 var(--green); }
+.receipt-row-icon { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: #e8f2e9; color: #356847; flex-shrink: 0; }
+.receipt-row.is-refund .receipt-row-icon { background: #e3eef7; color: #2f5f86; }
+.receipt-row.is-fee .receipt-row-icon { background: #f9ecde; color: #925e1f; }
+.receipt-row-text { flex: 1; min-width: 0; display: grid; } .receipt-row-text strong { font-size: 13px; } .receipt-row-text span { font-size: 12px; color: var(--muted); }
+.receipt-row-amount { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.receipt-row.is-refund .receipt-row-amount { color: #2f5f86; }
+.receipts-preview { position: sticky; top: 0; }
+.receipts-preview .receipt-paper, .modal-body .receipt-paper { margin: 0 auto; }
+.receipts-index .pagination { margin: 12px 0 0; }
+@media (max-width: 900px) { .receipts-layout { grid-template-columns: 1fr; } }
+.receipts-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.receipts-sort select { min-height: 36px; padding: 6px 30px 6px 10px; font-size: 13px; }

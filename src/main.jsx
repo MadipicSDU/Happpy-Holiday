@@ -6,6 +6,7 @@ import './styles/fixes.css'
 import './styles/variant-b.css'
 import './styles/ux-checklist.css'
 import './styles/sprint-additions.css'
+import './styles/simplify.css'
 import { startTableLabels } from './tableLabels.js'
 
 startTableLabels()

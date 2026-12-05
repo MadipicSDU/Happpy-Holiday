@@ -1,9 +1,10 @@
 # Sprint 6: automatic completion, reporting, audits and reviews
 
-The six detailed stories (15.1, 15.2, 18.1, 18.2, 19.1 and 19.2) total **14 points** in the [team plan](https://docs.google.com/document/d/1IoAJ1WBlfbxq47H66oPKdnwQpbUmW7Eh/edit).
+The seven stories (11.1, 15.1, 15.2, 18.1, 18.2, 19.1 and 19.2) total **17 points** in the [team plan](https://docs.google.com/document/d/1IoAJ1WBlfbxq47H66oPKdnwQpbUmW7Eh/edit). Story 11.1 was not accepted at the Sprint 4 review and was reworked here.
 
 | Story | Implemented behavior | Demonstration |
 | --- | --- | --- |
+| 11.1 Finalize execution schedule (carried over from Sprint 4) | After recorded payment covers the booking, the manager builds a versioned activity schedule. **Finalize schedule** and **Send to staff** are now separate steps. Finalization checks every booked service, rental boundaries, staff assignments and overlapping staff commitments. Orders show their lifecycle stage, and the manager's orders table has a Staff column with brief progress. | Orders → Review → Execution schedule → Finalize schedule → Send to staff |
 | 15.1 Ended rental detection | A hosted worker checks ended paid and unpaid bookings every minute by default. | Wait for the next interval, or administrator → Reports → Process ended bookings |
 | 15.2 Completion and archival | Fully paid bookings become completed. Unpaid bookings become expired and open invoices are voided. History is retained for both outcomes. | Client → My bookings → Closed |
 | 18.1 Demand and utilization analytics | Server reports venue hours, paid hours, idle hours, utilization, monthly demand, exact registered-address demand, service units and recorded financial movements. | Reports → Period reports, ratings and feedback |
