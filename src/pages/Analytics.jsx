@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Building2, CalendarRange, Star, ShieldCheck } from 'lucide-react';
 import { PageHeading, EmptyState, Pagination } from '../components/UI';
 import usePagination from '../usePagination';
 import { money, activeOrder } from '../utils';
-import PeriodReports from './PeriodReports';
+import { PeriodReport, RatingsFeedback, Maintenance, presetRanges } from './PeriodReports';
 export default function Analytics({ orders, venues, services, isAdmin, token, refreshVersion }) {
-  const [periodReportsOpen, setPeriodReportsOpen] = useState(false);
+  // Reports are split into tabs at the top (no long scroll to a collapsed section at the bottom).
+  const [view, setView] = useState(() => sessionStorage.getItem('hh-report-tab') || 'venues');
+  const [range, setRange] = useState(() => presetRanges().find(([name]) => name === 'This half-year')[1]);
+  const openView = key => { setView(key); sessionStorage.setItem('hh-report-tab', key); window.scrollTo(0, 0); };
+  const VIEWS = [['venues', 'Orders by venue', Building2], ['period', 'Period report', CalendarRange], ['ratings', 'Ratings & feedback', Star], ...(isAdmin ? [['audit', 'Audit & maintenance', ShieldCheck]] : [])];
+  const current = VIEWS.some(([key]) => key === view) ? view : 'venues';
   const active = orders.filter(activeOrder), pending = orders.filter(order => order.status === 'pending');
   const clients = new Set(active.map(order => order.clientId)).size;
   const value = active.reduce((total, order) => total + Number(order.totalAmount), 0);
@@ -26,6 +31,11 @@ export default function Analytics({ orders, venues, services, isAdmin, token, re
     .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : sort === 'total' ? stat(b).total - stat(a).total || a.name.localeCompare(b.name) : stat(b).value - stat(a).value || stat(b).total - stat(a).total || a.name.localeCompare(b.name));
   const pagination = usePagination(shown, `${show}|${query}|${sort}`);
   return <><PageHeading eyebrow="Workspace snapshot" title="Reports" description={isAdmin ? 'A summary of loaded orders across the workspace.' : 'A summary of the orders currently assigned to you.'} />
+    <div className="dash-tabs report-tabs" role="tablist" aria-label="Report">{VIEWS.map(([key, label, Icon]) => <button key={key} type="button" role="tab" aria-selected={current === key} className={`dash-tab ${current === key ? 'active' : ''}`} onClick={() => openView(key)}><Icon size={16} aria-hidden="true" />{label}</button>)}</div>
+    {current === 'period' && <PeriodReport token={token} orders={orders} refreshVersion={refreshVersion} range={range} onRangeChange={setRange} />}
+    {current === 'ratings' && <RatingsFeedback token={token} venues={venues} services={services} isAdmin={isAdmin} refreshVersion={refreshVersion} />}
+    {current === 'audit' && <Maintenance token={token} onChanged={() => {}} />}
+    {current === 'venues' && <>
     <div className="stat-grid">{[{ label: 'Active orders', value: active.length, note: 'Excludes completed and cancelled' }, { label: 'Pending review', value: pending.length, note: 'Submitted orders awaiting review' }, { label: 'Active clients', value: clients, note: 'Distinct clients with active orders' }, { label: 'Active order value', value: money(value), note: 'Quoted value, not collected revenue' }].map(stat => <section className="panel stat-card" key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong><p>{stat.note}</p></section>)}</div>
     <div className="section-heading"><div><h2>Orders by venue</h2><p className="small muted">{isAdmin ? 'All loaded orders' : 'Assigned orders only'}</p></div></div>
     <div className="report-toolbar">
@@ -39,10 +49,7 @@ export default function Analytics({ orders, venues, services, isAdmin, token, re
       return <tr key={venue.id}><td><strong>{venue.name}</strong><span className="cell-secondary">{venue.address}</span></td><td>{summary.total}</td><td>{summary.active}</td><td>{money(summary.value)}</td></tr>;
     })}</tbody></table>{!shown.length && <EmptyState title={venues.length ? 'No venues match' : 'No venues listed'} description={venues.length ? 'Try another search or choose “All venues”.' : 'Venue summaries will appear when the catalogue is available.'} />}</div>
     <Pagination pagination={pagination} />
-    <p className="small muted table-footnote">Figures are calculated from the loaded order list. Occupancy is available in the Venue occupancy view.</p>
-    <details className="workflow-details sprint-addition" onToggle={event => setPeriodReportsOpen(event.currentTarget.open)}>
-      <summary>Period reports, ratings and feedback</summary>
-      {periodReportsOpen && <PeriodReports token={token} orders={orders} venues={venues} services={services} isAdmin={isAdmin} refreshVersion={refreshVersion} />}
-    </details>
+    <p className="small muted table-footnote">Figures are calculated from the loaded order list. Occupancy is available in the Venue occupancy view. Period totals, ratings and feedback are in the tabs above.</p>
+    </>}
   </>;
 }

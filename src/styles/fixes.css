@@ -243,3 +243,7 @@
 }
 .change-diff thead th, .change-diff tbody th { text-transform: none; letter-spacing: 0; background: none; font-size: 12px; }
 .change-diff thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+/* Reports: tabs at the top instead of a collapsed section at the bottom; one detail table at a time */
+.report-tabs { margin-top: 4px; }
+.report-details-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.report-details .table-card { margin-top: 8px; }
