@@ -1,7 +1,9 @@
 export const executionNames = { 'not-planned': 'Not planned', 'needs-rescheduling': 'Needs rescheduling', draft: 'Draft', finalized: 'Finalized', dispatched: 'Briefs dispatched', superseded: 'Superseded', cancelled: 'Cancelled' };
 export const briefNames = { sent: 'Awaiting acknowledgement', acknowledged: 'Acknowledged', 'in-progress': 'In progress', completed: 'Completed', declined: 'Declined' };
-export const nextBriefStatus = brief => brief.supersededAt ? null : ({ sent: 'acknowledged', acknowledged: 'in-progress', 'in-progress': 'completed' }[brief.status] || null);
-export const canDeclineBrief = brief => !brief.supersededAt && (brief.status === 'sent' || brief.status === 'acknowledged');
+// The API marks a brief read-only (actionable: false) once it is withdrawn or its booking is finished, cancelled or changed.
+export const briefIsOpen = brief => !brief.supersededAt && brief.actionable !== false;
+export const nextBriefStatus = brief => briefIsOpen(brief) ? ({ sent: 'acknowledged', acknowledged: 'in-progress', 'in-progress': 'completed' }[brief.status] || null) : null;
+export const canDeclineBrief = brief => briefIsOpen(brief) && (brief.status === 'sent' || brief.status === 'acknowledged');
 export const canStartBrief = (brief, now = new Date()) => new Date(brief.details.taskStartsAt) <= now;
 
 // Keep activity boundaries inside PostgreSQL's microsecond rental boundaries.

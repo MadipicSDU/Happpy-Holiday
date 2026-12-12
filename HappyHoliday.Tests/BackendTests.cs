@@ -290,6 +290,7 @@ public sealed partial class BackendTests
         var briefs = await Body(await worker.GetAsync("/api/staff/briefs")); Assert.AreEqual(1, briefs.GetArrayLength());
         Assert.AreEqual(0, (await Body(await otherWorker.GetAsync("/api/staff/briefs"))).GetArrayLength());
         Assert.DoesNotContain("totalAmount", briefs.GetRawText()); Assert.DoesNotContain("email", briefs.GetRawText());
+        Assert.IsTrue(briefs[0].GetProperty("actionable").GetBoolean());
         var briefId = briefs[0].GetProperty("id").GetGuid();
         await Check(await otherWorker.PatchAsJsonAsync("/api/staff/briefs/" + briefId, new { status = "acknowledged" }), HttpStatusCode.NotFound);
         await Check(await worker.PatchAsJsonAsync("/api/staff/briefs/" + briefId, new { status = "acknowledged" }), HttpStatusCode.OK);
@@ -297,6 +298,11 @@ public sealed partial class BackendTests
         await Check(await worker.PatchAsJsonAsync("/api/staff/briefs/" + briefId, new { status = "completed" }), HttpStatusCode.BadRequest);
         var progress = await Body(await manager.GetAsync(path)); Assert.AreEqual("acknowledged", progress.GetProperty("briefs")[0].GetProperty("status").GetString());
         await using var db = Database(); Assert.AreEqual(1, await db.ExecutionBriefs.CountAsync());
+        // Once the booking is finished the brief stays visible but is read-only: no decline or next step is offered.
+        var stored = await db.Orders.SingleAsync(o => o.Id == id); stored.Status = "completed"; await db.SaveChangesAsync();
+        var closed = (await Body(await worker.GetAsync("/api/staff/briefs")))[0];
+        Assert.IsFalse(closed.GetProperty("actionable").GetBoolean()); Assert.AreEqual("completed", closed.GetProperty("orderStatus").GetString());
+        await Check(await worker.PatchAsJsonAsync("/api/staff/briefs/" + briefId, new { status = "declined" }), HttpStatusCode.Conflict);
     }
 
     [TestMethod]
