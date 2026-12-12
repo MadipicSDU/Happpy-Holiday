@@ -1,0 +1,23 @@
+FROM node:20-alpine AS frontend-build
+WORKDIR /web
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY index.html vite.config.js ./
+COPY src ./src
+ENV VITE_API_URL=/api
+RUN npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
+WORKDIR /src
+COPY ["HappyHoliday/HappyHoliday.csproj", "HappyHoliday/"]
+RUN dotnet restore "HappyHoliday/HappyHoliday.csproj"
+COPY HappyHoliday/ HappyHoliday/
+WORKDIR "/src/HappyHoliday"
+RUN dotnet publish "HappyHoliday.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+COPY --from=backend-build /app/publish .
+COPY --from=frontend-build /web/dist ./wwwroot
+EXPOSE 10000
+ENTRYPOINT ["dotnet", "HappyHoliday.dll"]

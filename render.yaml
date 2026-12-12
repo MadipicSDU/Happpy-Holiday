@@ -1,0 +1,27 @@
+databases:
+  - name: happyholiday-db
+    databaseName: happyholiday
+    user: happyholiday
+    plan: free
+
+services:
+  - type: web
+    name: happyholiday
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Development
+      - key: Payments__AllowDemo
+        value: "true"
+      - key: SeedDemoData
+        value: "true"
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: happyholiday-db
+          property: connectionString
+      - key: Jwt__Key
+        generateValue: true
