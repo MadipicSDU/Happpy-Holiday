@@ -6,7 +6,7 @@ import { pageWindow } from '../src/usePagination.js';
 import { filterServices, serviceCategoryName } from '../src/serviceCatalogue.js';
 import { bookingEstimate } from '../src/bookingEstimate.js';
 import { demoCardExample, formatDemoCardNumber, formatDemoExpiry, validateDemoPayment } from '../src/demoPayment.js';
-import { nextBriefStatus, canStartBrief, executionInput } from '../src/execution.js';
+import { nextBriefStatus, canStartBrief, canDeclineBrief, executionInput } from '../src/execution.js';
 import { cancellationConfirmation, canReview, halfYearPeriod } from '../src/lifecycle.js';
 import { diffOrders, snapshotOf } from '../src/notifications.js';
 
@@ -285,6 +285,10 @@ test('staff progress respects withdrawn briefs and actual activity start times',
   assert.equal(nextBriefStatus({ ...brief, status: 'in-progress' }), 'completed');
   assert.equal(nextBriefStatus({ ...brief, status: 'completed' }), null);
   assert.equal(nextBriefStatus({ ...brief, supersededAt: '2026-12-01T10:00:00Z' }), null);
+  // a brief whose booking is finished or no longer confirmed is read-only
+  assert.equal(nextBriefStatus({ ...brief, actionable: false }), null);
+  assert.equal(canDeclineBrief({ ...brief, actionable: false }), false);
+  assert.equal(canDeclineBrief({ ...brief, status: 'acknowledged' }), true);
   assert.equal(canStartBrief(brief, new Date('2027-01-01T09:59:59Z')), false);
   assert.equal(canStartBrief(brief, new Date('2027-01-01T10:00:00Z')), true);
 });
