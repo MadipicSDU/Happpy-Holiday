@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
+COPY docs/venue-photo-sources.json ./docs/venue-photo-sources.json
 ENV VITE_API_URL=/api
 RUN npm run build
 
